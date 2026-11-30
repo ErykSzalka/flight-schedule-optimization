@@ -1,6 +1,6 @@
 #plik konfiguracyjny
 
-from .models import Parameters
+from models import Parameters
 
 
 #INICJALIZACJA PARAMETROW GLOBALNYCH

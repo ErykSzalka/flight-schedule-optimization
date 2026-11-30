@@ -1,9 +1,10 @@
 #funkcja celu
+from models import ProblemInstance, Schedule
 def calculate_profit(instance: ProblemInstance,
                      schedule: Schedule,
                      rho: float = 0.0) -> float:
     """
-    Oblicza zysk netto dla podanego harmonogramu.
+    Oblicza zysk dla podanego harmonogramu.
     """
 
     revenue = 0.0

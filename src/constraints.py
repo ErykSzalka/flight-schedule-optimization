@@ -1,13 +1,12 @@
 #ograniczenia
-
+from models import ProblemInstance, Schedule
 from collections import defaultdict
 from math import floor
 
 
 
 
-def check_constraints(instance: ProblemInstance,
-                      schedule: Schedule) -> list[str]:
+def check_constraints(instance: ProblemInstance, schedule: Schedule) -> list[str]:
     """
     Sprawdza ograniczenia harmonogramu.
     Zwraca listę naruszonych ograniczeń.
