@@ -2,11 +2,11 @@
 from models import ProblemInstance, Schedule
 def calculate_profit(instance: ProblemInstance,
                      schedule: Schedule,
-                     rho: float = 0.0) -> float:
+                     ) -> float:
     """
     Oblicza zysk dla podanego harmonogramu.
     """
-
+    rho = instance.parameters.rho
     revenue = 0.0
     flight_cost = 0.0
     slot_cost = 0.0

@@ -163,10 +163,11 @@ def check_constraints(instance: ProblemInstance, schedule: Schedule) -> list[str
 
             if (
                 previous_arrival is not None
-                and scheduled.departure_time < previous_arrival
+                and scheduled.departure_time < previous_arrival + p.turnaround_time
             ):
                 errors.append(
                     f"Samolot {aircraft_id}: nakładające się loty."
+                    f"niewystarczający czas obsługi naziemnej."
                 )
 
             current_airport = flight.arrival_airport
