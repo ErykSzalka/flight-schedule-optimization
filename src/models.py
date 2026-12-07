@@ -53,7 +53,7 @@ class Parameters:
     time_horizon: int   #horyzont planowania
     time_window: int    #dopuszczalne odchylenie
     turnaround_time: int   #czas obsługi naziemne
-
+    rho:float #wsp przenoszenia kosztow
 
 #INSTANCJA PROBLEMU
 @dataclass(frozen=True, slots=True)
