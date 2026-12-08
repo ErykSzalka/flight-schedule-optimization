@@ -1,70 +1,246 @@
-#dane wejsciowe 
-from models import (Aircraft, Flight, Airport, TimeSlot, PriceLevel,
-                    ProblemInstance, ScheduledFlight, Schedule)
+
+from models import (
+    Aircraft, Flight, Airport, TimeSlot,
+    PriceLevel, ProblemInstance,
+    ScheduledFlight, Schedule
+)
+
 from config import PARAMETERS
+from math import floor
 
 
 def build_instance() -> ProblemInstance:
+
+
+    # SAMOLOTY
+
     aircrafts = {
-        1: Aircraft(id=1, capacity=100, aircraft_class=2,
-                    operating_cost=2.0, initial_airport="KRK"),
-        2: Aircraft(id=2, capacity=60, aircraft_class=1,
-                    operating_cost=1.0, initial_airport="WAW"),
+        1: Aircraft(1, 180, 3, 35.0, "KRK"),
+        2: Aircraft(2, 150, 2, 28.0, "WAW"),
+        3: Aircraft(3, 120, 2, 23.0, "GDN"),
+        4: Aircraft(4, 90, 1, 18.0, "WRO"),
+        5: Aircraft(5, 70, 1, 14.0, "POZ"),
     }
+
+    # LOTNISKA
+    airports = {
+        "KRK": Airport("KRK", 2),
+        "WAW": Airport("WAW", 3),
+        "GDN": Airport("GDN", 2),
+        "WRO": Airport("WRO", 2),
+        "POZ": Airport("POZ", 2),
+    }
+
+    # LOTY
+    # ID, lotnisko startowe, lotnisko docelowe,czas trwania, wymagana klasa samolotu,planowany odlot, popyt bazowy, cena biletu
 
     flights = {
-        1: Flight(id=1, departure_airport="KRK", arrival_airport="WAW",
-                  duration=60, required_class=1, planned_departure=480,
-                  base_demand=90, base_price=300.0),
-        2: Flight(id=2, departure_airport="WAW", arrival_airport="KRK",
-                  duration=60, required_class=1, planned_departure=600,
-                  base_demand=80, base_price=300.0),
-        3: Flight(id=3, departure_airport="WAW", arrival_airport="GDN",
-                  duration=45, required_class=1, planned_departure=500,
-                  base_demand=50, base_price=200.0),
+
+        # Loty poranne
+        1: Flight(1, "KRK", "WAW", 60, 1, 360, 150, 280),
+        2: Flight(2, "WAW", "GDN", 55, 1, 370, 130, 260),
+        3: Flight(3, "GDN", "WRO", 70, 2, 380, 110, 320),
+        4: Flight(4, "WRO", "POZ", 45, 1, 390, 80, 190),
+        5: Flight(5, "POZ", "KRK", 60, 1, 400, 65, 240),
+
+        6: Flight(6, "WAW", "KRK", 60, 1, 480, 170, 300),
+        7: Flight(7, "GDN", "WAW", 55, 1, 490, 140, 280),
+        8: Flight(8, "WRO", "GDN", 70, 2, 500, 120, 330),
+        9: Flight(9, "POZ", "WRO", 45, 1, 510, 85, 210),
+        10: Flight(10, "KRK", "POZ", 60, 1, 520, 75, 250),
+
+        # Loty przedpołudniowe
+
+        11: Flight(11, "KRK", "GDN", 75, 2, 600, 160, 350),
+        12: Flight(12, "WAW", "WRO", 60, 2, 610, 145, 300),
+        13: Flight(13, "GDN", "POZ", 55, 1, 620, 115, 270),
+        14: Flight(14, "WRO", "KRK", 50, 1, 630, 95, 220),
+        15: Flight(15, "POZ", "WAW", 55, 1, 640, 90, 250),
+        # Loty popołudniowe
+        16: Flight(16, "GDN", "KRK", 75, 2, 750, 155, 360),
+        17: Flight(17, "WRO", "WAW", 60, 2, 760, 150, 310),
+        18: Flight(18, "POZ", "GDN", 55, 1, 770, 120, 280),
+        19: Flight(19, "KRK", "WRO", 50, 1, 780, 100, 230),
+        20: Flight(20, "WAW", "POZ", 55, 1, 790, 85, 260),
+        # Loty w godzinach szczytu
+        21: Flight(21, "KRK", "WAW", 60, 2, 960, 200, 340),
+        22: Flight(22, "WAW", "GDN", 55, 2, 970, 175, 320),
+        23: Flight(23, "GDN", "WRO", 70, 2, 980, 145, 380),
+        24: Flight(24, "WRO", "POZ", 45, 1, 990, 110, 250),
+        25: Flight(25, "POZ", "KRK", 60, 1, 1000, 100, 290),
+        # Loty wieczorne
+        26: Flight(26, "WAW", "KRK", 60, 1, 1140, 140, 290),
+        27: Flight(27, "GDN", "WAW", 55, 1, 1150, 125, 270),
+        28: Flight(28, "WRO", "GDN", 70, 2, 1160, 100, 310),
+        29: Flight(29, "POZ", "WRO", 45, 1, 1170, 75, 200),
+        30: Flight(30, "KRK", "POZ", 60, 1, 1180, 60, 230),
     }
 
-    airports = {
-        "KRK": Airport(id="KRK", capacity=2),
-        "WAW": Airport(id="WAW", capacity=2),
-        "GDN": Airport(id="GDN", capacity=2),
-    }
-
+    # SLOTY CZASOWE
     time_slots = {}
-    for t in range(0, PARAMETERS.time_horizon + 1, PARAMETERS.time_step):
-        peak = 420 <= t <= 540 or 960 <= t <= 1080
+    for t in range(
+        0,
+        PARAMETERS.time_horizon + 1,
+        PARAMETERS.time_step
+    ):
+
+        # Godziny nocne: 00:00-06:00
+        if t < 360:
+
+            slot_cost = 50.0
+            price_multiplier = 0.75
+            demand_multiplier = 0.5
+
+        # Szczyt poranny: 06:00-09:00
+        elif 360 <= t < 540:
+
+            slot_cost = 300.0
+            price_multiplier = 1.15
+            demand_multiplier = 1.2
+
+        # Szczyt popołudniowy: 16:00-19:00
+        elif 960 <= t < 1140:
+
+            slot_cost = 350.0
+            price_multiplier = 1.2
+            demand_multiplier = 1.3
+
+        # Godziny wieczorne: 21:00-24:00
+        elif t >= 1260:
+
+            slot_cost = 80.0
+            price_multiplier = 0.85
+            demand_multiplier = 0.7
+
+        # Pozostałe godziny
+        else:
+
+            slot_cost = 150.0
+            price_multiplier = 1.0
+            demand_multiplier = 1.0
+
         time_slots[t] = TimeSlot(
             time=t,
-            slot_cost=20.0 if peak else 10.0,
-            price_multiplier=1.0,
-            demand_multiplier=1.2 if peak else 1.0,
+            slot_cost=slot_cost,
+            price_multiplier=price_multiplier,
+            demand_multiplier=demand_multiplier
         )
 
+
+    # PROGI CENOWE
     price_levels = {
-        1: PriceLevel(id=1, price_multiplier=1.0, demand_fraction=0.5),
-        2: PriceLevel(id=2, price_multiplier=0.8, demand_fraction=0.3),
-        3: PriceLevel(id=3, price_multiplier=0.6, demand_fraction=0.2),
+
+        1: PriceLevel(
+            id=1,
+            price_multiplier=1.0,
+            demand_fraction=0.5
+        ),
+
+        2: PriceLevel(
+            id=2,
+            price_multiplier=0.8,
+            demand_fraction=0.3
+        ),
+
+        3: PriceLevel(
+            id=3,
+            price_multiplier=0.6,
+            demand_fraction=0.2
+        ),
     }
 
-    return ProblemInstance(aircrafts, flights, airports,
-                           time_slots, price_levels, PARAMETERS)
+    return ProblemInstance(
+        aircrafts,
+        flights,
+        airports,
+        time_slots,
+        price_levels,
+        PARAMETERS
+    )
 
 
+
+# POPRAWNY HARMONOGRAM POCZĄTKOWY
 def good_schedule() -> Schedule:
-    return Schedule(flights=[
-        ScheduledFlight(flight_id=1, aircraft_id=1, departure_time=480,
-                        passengers={1: 50, 2: 30, 3: 20}),
-        ScheduledFlight(flight_id=2, aircraft_id=1, departure_time=600,
-                        passengers={1: 35, 2: 20}),
-        ScheduledFlight(flight_id=3, aircraft_id=2, departure_time=500,
-                        passengers={1: 25, 2: 15}),
-    ])
+
+    instance = build_instance()
+
+    schedule = Schedule()
+
+    # Przypisanie lotów do samolotów
+    assignments = {
+
+        1: [1, 6, 11, 16, 21, 26],
+        2: [2, 7, 12, 17, 22, 27],
+        3: [3, 8, 13, 18, 23, 28],
+        4: [4, 9, 14, 19, 24, 29],
+        5: [5, 10, 15, 20, 25, 30],
+    }
+
+    for aircraft_id, flight_ids in assignments.items():
+
+        aircraft = instance.aircrafts[aircraft_id]
+
+        for flight_id in flight_ids:
+
+            flight = instance.flights[flight_id]
+
+            departure = flight.planned_departure
+
+            slot = instance.time_slots[departure]
+
+            demand = (
+                flight.base_demand
+                * slot.demand_multiplier
+            )
+
+            # Początkowo wykorzystujemy maksymalnie
+            # 70% pojemności samolotu
+
+            remaining = floor(aircraft.capacity * 0.7)
+
+            passengers = {}
+
+            for level in instance.price_levels.values():
+
+                number = min(
+                    remaining,
+                    floor(demand * level.demand_fraction)
+                )
+
+                passengers[level.id] = number
+
+                remaining -= number
+
+            schedule.flights.append(
+                ScheduledFlight(
+                    flight_id=flight_id,
+                    aircraft_id=aircraft_id,
+                    departure_time=departure,
+                    passengers=passengers
+                )
+            )
+
+    return schedule
 
 
+# NIEPOPRAWNY HARMONOGRAM TESTOWY
 def bad_schedule() -> Schedule:
-    # samolot 2 stoi w WAW, a lot 1 startuje z KRK; start 47 nie jest
-    # wielokrotnością 5 i jest daleko od 480; 100 pasażerów > pojemność 60
+
     return Schedule(flights=[
-        ScheduledFlight(flight_id=1, aircraft_id=2, departure_time=47,
-                        passengers={1: 100}),
+
+        ScheduledFlight(
+            flight_id=1,
+            aircraft_id=5,
+            departure_time=47,
+            passengers={1: 200}
+        ),
+
+        ScheduledFlight(
+            flight_id=1,
+            aircraft_id=2,
+            departure_time=360,
+            passengers={1: 100}
+        ),
+
     ])
